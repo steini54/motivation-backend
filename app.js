@@ -5,9 +5,15 @@ const helmet = require("helmet");
 const multer = require("multer");
 const { rateLimit } = require("express-rate-limit");
 const { getAiErrorCode } = require("./services/ai-retry");
-const { createDocumentHash } = require("./services/document-purchase");
+const {
+  createDocumentHash,
+  DOCUMENT_TYPES,
+  normalizeDocumentType,
+  normalizeStyleName,
+} = require("./services/document-purchase");
 const { createCleanPdfBuffer } = require("./services/pdf-service");
 const VitaGenAccess = require("./frontend/vitagen/access-control");
+const { getPromotionConfig, getPromotionStatus } = require("./config/promotion");
 
 const DEFAULT_ALLOWED_ORIGINS = [
   "http://syntext.ch",
@@ -231,15 +237,24 @@ function createApp({
   premiumAssetService = null,
   env = process.env,
   logger = console,
+  clock = Date.now,
 } = {}) {
   const service = aiService || geminiService;
   const payment = paymentService;
   const premiumAssets = premiumAssetService;
+  const promotionConfig = getPromotionConfig(env);
+  const promotionStatus = () => getPromotionStatus(promotionConfig, clock());
   const app = express();
   const upload = createUpload(env);
 
   app.disable("x-powered-by");
   app.set("trust proxy", 1);
+  app.use((req, res, next) => {
+    if (!["syntext.ch", "www.syntext.ch"].includes(req.hostname)) {
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    }
+    next();
+  });
   app.use(
     helmet({
       contentSecurityPolicy: false,
@@ -315,7 +330,21 @@ function createApp({
     });
   });
 
+  app.get("/vitagen/config", (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ promotion: promotionStatus() });
+  });
+
   app.post("/document/verify-free", paymentLimiter, (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    try {
+      normalizeDocumentType(req.body?.documentType);
+      normalizeStyleName(req.body?.styleName);
+    } catch (error) {
+      const mapped = classifyPaymentError(error);
+      res.status(mapped.status).json(mapped.body);
+      return;
+    }
     const state = VitaGenAccess.stateFromDocument({
       documentType: req.body?.documentType,
       selectedTemplateId: req.body?.selectedTemplateId,
@@ -328,10 +357,12 @@ function createApp({
       return;
     }
 
-    if (state.documentTier !== "free") {
+    const promotion = promotionStatus();
+    if (state.documentTier !== "free" && !promotion.active) {
       res.status(403).json({
         error: "This document contains Premium content.",
         premiumReasons: state.premiumReasons,
+        promotion,
       });
       return;
     }
@@ -340,10 +371,18 @@ function createApp({
       allowed: true,
       documentTier: state.documentTier,
       selectedTemplateTier: state.selectedTemplateTier,
+      accessMode: promotion.active ? "promotion" : "free",
+      promotion,
     });
   });
 
   app.post("/checkout/create-session", paymentLimiter, async (req, res) => {
+    const promotion = promotionStatus();
+    if (promotion.active) {
+      res.setHeader("Cache-Control", "no-store");
+      res.json({ checkoutRequired: false, accessMode: "promotion", promotion });
+      return;
+    }
     if (!payment) {
       res.status(503).json({ error: "Payment service is not configured." });
       return;
@@ -423,13 +462,16 @@ function createApp({
   });
 
   app.post("/generate-pdf", paymentLimiter, async (req, res) => {
-    if (!payment) {
+    const promotion = promotionStatus();
+    if (!payment && !promotion.active) {
       res.status(503).json({ error: "Payment service is not configured." });
       return;
     }
 
     try {
-      const { sessionId, documentType, styleName, documentData } = req.body || {};
+      const { sessionId, documentData } = req.body || {};
+      const documentType = normalizeDocumentType(req.body?.documentType);
+      const styleName = normalizeStyleName(req.body?.styleName);
       const documentHash = createDocumentHash({
         documentType,
         styleName,
@@ -441,12 +483,14 @@ function createApp({
         return;
       }
 
-      const verification = await payment.verifyPaidSession({
-        sessionId,
-        documentType,
-        styleName,
-        documentHash,
-      });
+      const verification = promotion.active
+        ? { documentType, filename: DOCUMENT_TYPES[documentType].filename }
+        : await payment.verifyPaidSession({
+            sessionId,
+            documentType,
+            styleName,
+            documentHash,
+          });
       const pdfBuffer = await createCleanPdfBuffer({
         documentType: verification.documentType,
         documentData,
@@ -545,19 +589,22 @@ function createApp({
   });
 
   app.post("/premium-assets/ai-photo", paymentLimiter, async (req, res) => {
-    if (!payment?.verifyPremiumAccess || !premiumAssets) {
+    const promotion = promotionStatus();
+    if (!premiumAssets || (!promotion.active && !payment?.verifyPremiumAccess)) {
       res.status(503).json({ error: "Premium asset service is not configured." });
       return;
     }
 
     try {
-      await payment.verifyPremiumAccess({
-        sessionId: req.body?.sessionId,
-        documentType: req.body?.documentType,
-        accessId: req.body?.accessId,
-        styleName: req.body?.styleName,
-        documentHash: req.body?.documentHash,
-      });
+      if (!promotion.active) {
+        await payment.verifyPremiumAccess({
+          sessionId: req.body?.sessionId,
+          documentType: req.body?.documentType,
+          accessId: req.body?.accessId,
+          styleName: req.body?.styleName,
+          documentHash: req.body?.documentHash,
+        });
+      }
       const image = premiumAssets.unlockImage(req.body?.protectedAsset);
       const extension =
         image.mimeType === "image/png"
@@ -582,6 +629,7 @@ function createApp({
   const frontendPath = path.join(__dirname, "frontend");
   const vitagenPath = path.join(frontendPath, "vitagen");
   const vitagenMotivationPath = path.join(vitagenPath, "motivation");
+  const mainWebsitePath = path.join(vitagenPath, "MainWebsites");
 
   app.get(["/bewerbungs-generator", "/bewerbungs-generator/"], (req, res) => {
     res.redirect("/bewerbungs-generator/start.html");
@@ -603,10 +651,15 @@ function createApp({
     express.static(vitagenMotivationPath)
   );
   app.use("/bewerbungs-generator", express.static(vitagenPath));
-  app.use(express.static(vitagenMotivationPath));
-  app.get("/", (req, res) => {
-    res.redirect("/formular.html");
+  app.use((req, res, next) => {
+    if (/\.php(?:\/|$)/i.test(req.path)) {
+      res.status(404).send("PHP forms are available on the Hosttech website.");
+      return;
+    }
+    next();
   });
+  app.use(express.static(mainWebsitePath));
+  app.use(express.static(vitagenMotivationPath));
 
   app.use((error, req, res, next) => {
     if (res.headersSent) {
