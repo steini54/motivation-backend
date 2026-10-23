@@ -14,6 +14,7 @@ const {
 const { createCleanPdfBuffer } = require("./services/pdf-service");
 const VitaGenAccess = require("./frontend/vitagen/access-control");
 const { getPromotionConfig, getPromotionStatus } = require("./config/promotion");
+const { getPaymentConfig } = require("./config/payment");
 
 const DEFAULT_ALLOWED_ORIGINS = [
   "http://syntext.ch",
@@ -243,6 +244,7 @@ function createApp({
   const payment = paymentService;
   const premiumAssets = premiumAssetService;
   const promotionConfig = getPromotionConfig(env);
+  const paymentConfig = getPaymentConfig(env);
   const promotionStatus = () => getPromotionStatus(promotionConfig, clock());
   const app = express();
   const upload = createUpload(env);
@@ -332,7 +334,13 @@ function createApp({
 
   app.get("/vitagen/config", (req, res) => {
     res.setHeader("Cache-Control", "no-store");
-    res.json({ promotion: promotionStatus() });
+    res.json({
+      promotion: promotionStatus(),
+      pricing: {
+        premiumPriceCents: paymentConfig.priceCents,
+        currency: paymentConfig.currency,
+      },
+    });
   });
 
   app.post("/document/verify-free", paymentLimiter, (req, res) => {

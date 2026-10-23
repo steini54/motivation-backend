@@ -143,7 +143,24 @@ function createPaymentService({ stripeClient, config, logger = console }) {
       return true;
     }
 
+    const metadata = session.metadata || {};
+    // Stripe returns this server-written snapshot; a later price change must not invalidate payment.
+    const originalPrice = Number(metadata.price_cents);
+    if (
+      Number.isInteger(originalPrice) && originalPrice > 0 &&
+      metadata.product === "vitagen_pdf" && amountTotal === originalPrice
+    ) {
+      return true;
+    }
+
     if (amountTotal === config.priceCents) {
+      return true;
+    }
+
+    if (
+      !metadata.price_cents && metadata.product === "vitagen_pdf" &&
+      [990, 999].includes(amountTotal)
+    ) {
       return true;
     }
 
@@ -151,7 +168,6 @@ function createPaymentService({ stripeClient, config, logger = console }) {
       return false;
     }
 
-    const metadata = session.metadata || {};
     return (
       (Boolean(config.checkoutCouponId) &&
         metadata.discount_mode === "developer_100_percent") ||
@@ -175,6 +191,7 @@ function createPaymentService({ stripeClient, config, logger = console }) {
 
     const metadata = {
       product: "vitagen_pdf",
+      price_cents: String(config.priceCents),
       document_type: documentType,
       style_name: styleName,
       document_hash: documentHash,
@@ -192,6 +209,19 @@ function createPaymentService({ stripeClient, config, logger = console }) {
       metadata.discount_mode = "developer_100_percent";
     } else if (config.freeCheckout) {
       metadata.discount_mode = "free_checkout";
+    }
+
+    if (config.priceId && !config.freeCheckout) {
+      const price = await stripeClient.prices.retrieve(config.priceId);
+      if (
+        !price.active || price.type !== "one_time" ||
+        price.unit_amount !== config.priceCents || price.currency !== config.currency
+      ) {
+        throw createPaymentError(
+          503, "PAYMENT_PRICE_MISMATCH",
+          "The configured Stripe price does not match the PDF price. Please contact support."
+        );
+      }
     }
 
     const params = {
@@ -234,6 +264,7 @@ function createPaymentService({ stripeClient, config, logger = console }) {
       documentHash.slice(0, 24),
       developerDiscount ? "developer-discount" : "standard",
       config.freeCheckout ? "free-checkout" : "paid-checkout",
+      `${config.currency}-${config.priceCents}-${config.priceId || "inline"}`,
     ].join(":");
 
     const session = await stripeClient.checkout.sessions.create(params, {

@@ -11,12 +11,21 @@ Set these environment variables on the backend:
 ```dotenv
 VITAGEN_PROMO_ENABLED=true
 VITAGEN_PROMO_STARTS_AT=
-VITAGEN_PROMO_ENDS_AT=
+VITAGEN_PROMO_ENDS_AT=2027-01-01T00:00:00+01:00
+VITAGEN_CURRENCY=chf
+VITAGEN_PRICE_CENTS=199
+STRIPE_PRICE_ID=
+VITAGEN_FREE_CHECKOUT=false
 ```
 
 - `true` enables the promotion; `false` restores the normal free/premium rules.
 - An empty start begins immediately.
-- An empty end keeps the promotion active until it is disabled.
+- All features are free through 31 December 2026 in Switzerland. At midnight on
+  1 January 2027 (23:00 UTC on 31 December), premium PDFs return to paid checkout
+  at CHF 1.99 each. Basic/free templates without premium features remain free.
+- If the end variable is absent, the same Swiss year-end deadline is used.
+  An explicitly empty end still means indefinite access; use the value above
+  for this campaign rather than leaving it blank.
 - For a schedule, use ISO 8601 timestamps including a timezone, for example:
 
 ```dotenv
@@ -52,9 +61,35 @@ automatically without another restart or frontend upload.
 - A checkout request arriving after a promotion begins returns promo access
   rather than creating a Stripe session. Already open Stripe sessions are not changed.
 
+## Changing the Price in Railway
+
+1. Open the client's Steini workspace, project `athletic-perception`, service
+   `motivation-backend`, environment `production`, then **Variables**.
+2. Apply the settings above. Remove `STRIPE_PRICE_ID` or leave it empty so Checkout
+   uses `VITAGEN_PRICE_CENTS`. Do not change any secret keys.
+3. Deploy the updated backend code and apply the variable changes. Upload the
+   updated frontend files to Hosttech as well.
+4. Check `GET /vitagen/config`: promotion should be active, `endsAt` should be
+   `2026-12-31T23:00:00.000Z`, and pricing should be `199` / `chf`.
+
+To change the price later, change `VITAGEN_PRICE_CENTS` and redeploy: `199` means
+CHF 1.99, `299` means CHF 2.99. Page prices are read from the same backend setting.
+No Stripe product editing is needed with inline pricing. If you deliberately use
+`STRIPE_PRICE_ID`, create a new **one-time CHF price** in Stripe with the matching
+amount, then update both variables. A mismatched Price ID is rejected before
+checkout so users cannot accidentally be charged the old price.
+
+Stripe references: [Checkout Session pricing](https://docs.stripe.com/api/checkout/sessions/create)
+and [managing prices](https://docs.stripe.com/products-prices/manage-prices).
+
+Completed payments retain their original price snapshot. Paid legacy VitaGen
+sessions at CHF 9.90 / 9.99 remain valid for their original bound document;
+unpaid sessions and mismatched documents remain blocked.
+
 ## Local Review
 
-The ignored local `.env` enables an immediate promotion without an end date.
+The ignored local `.env` enables this promotion through Swiss year-end 2026,
+with the normal premium price set to CHF 1.99.
 Start the existing server with `npm start`, then open:
 
 - <http://localhost:3000/bewerbungs-generator/lebenslauf/lebensformular.html>

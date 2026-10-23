@@ -1,4 +1,4 @@
-const DEFAULT_PRICE_CENTS = 999;
+const DEFAULT_PRICE_CENTS = 199;
 const DEFAULT_CURRENCY = "chf";
 const DEFAULT_PRODUCT_NAME = "VitaGen PDF Download";
 const DEFAULT_BASE_URL = "https://syntext.ch/bewerbungs-generator";

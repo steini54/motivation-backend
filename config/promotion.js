@@ -1,4 +1,5 @@
 const TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
+const DEFAULT_PROMOTION_ENDS_AT = "2027-01-01T00:00:00+01:00";
 
 function parseTimestamp(value, name) {
   const input = String(value || "").trim();
@@ -19,7 +20,10 @@ function getPromotionConfig(env = process.env) {
     throw new Error("VITAGEN_PROMO_ENABLED must be true or false.");
   }
   const startsAt = parseTimestamp(env.VITAGEN_PROMO_STARTS_AT, "VITAGEN_PROMO_STARTS_AT");
-  const endsAt = parseTimestamp(env.VITAGEN_PROMO_ENDS_AT, "VITAGEN_PROMO_ENDS_AT");
+  const endsAt = parseTimestamp(
+    env.VITAGEN_PROMO_ENDS_AT ?? DEFAULT_PROMOTION_ENDS_AT,
+    "VITAGEN_PROMO_ENDS_AT"
+  );
   if (startsAt && endsAt && Date.parse(endsAt) <= Date.parse(startsAt)) {
     throw new Error("VITAGEN_PROMO_ENDS_AT must be later than VITAGEN_PROMO_STARTS_AT.");
   }
@@ -45,4 +49,4 @@ function getPromotionStatus(config, now = Date.now()) {
   };
 }
 
-module.exports = { getPromotionConfig, getPromotionStatus };
+module.exports = { DEFAULT_PROMOTION_ENDS_AT, getPromotionConfig, getPromotionStatus };
