@@ -190,7 +190,8 @@ export function createTranslationServer(provider, webOrigin, { dailyCalls, accou
     const cancellation = new AbortController();
     response.once("close", () => cancellation.abort());
     let release;
-    let reservation;
+    let reserving;
+    let committed = false;
     try {
       const data = await readBody(request);
       const { sourceLanguage, targetLanguage, mode } = data;
@@ -204,15 +205,22 @@ export function createTranslationServer(provider, webOrigin, { dailyCalls, accou
       } else {
         throw new ApiError(400, "invalid_request", "Choose text or voice input.");
       }
-      if (access) reservation = await access.reserve(request, sourceLanguage === "de" ? targetLanguage : sourceLanguage);
+      // The quota check and the model call run side by side; a refused quota cancels the model call.
+      if (access) {
+        reserving = access.reserve(request, sourceLanguage === "de" ? targetLanguage : sourceLanguage);
+        reserving.catch(() => undefined);
+      }
       release = limits?.acquire(request, audio ? 2 : 1);
-      if (audio) sourceText = phrase(await provider.transcribe(audio, data.format, sourceLanguage, cancellation.signal));
-      const result = await provider.translate(sourceText, sourceLanguage, targetLanguage, cancellation.signal);
+      const work = audio
+        ? provider.translateSpeech(audio, data.format, sourceLanguage, targetLanguage, cancellation.signal)
+        : provider.translate(sourceText, sourceLanguage, targetLanguage, cancellation.signal);
+      work.catch(() => undefined);
+      const reservation = await reserving;
+      const { transcript, ...result } = await work;
+      if (audio) sourceText = phrase(transcript);
       if (!response.destroyed) {
-        if (reservation?.id) {
-          await access.commit(reservation.id);
-          reservation = undefined;
-        }
+        if (reservation?.id) await access.commit(reservation.id);
+        committed = true;
         if (!response.destroyed) reply(response, 200, { sourceLanguage, targetLanguage, sourceText, ...result });
       }
     } catch (error) {
@@ -223,7 +231,11 @@ export function createTranslationServer(provider, webOrigin, { dailyCalls, accou
       reply(response, failure.status, { error: { code: failure.code, message: failure.message } });
     } finally {
       release?.();
-      if (reservation?.id) await access.release(reservation.id).catch(() => console.error("VELYX trial reservation expired or could not be released"));
+      cancellation.abort();
+      if (reserving && !committed) {
+        const held = await reserving.catch(() => undefined);
+        if (held?.id) await access.release(held.id).catch(() => console.error("VELYX trial reservation expired or could not be released"));
+      }
     }
   });
 }

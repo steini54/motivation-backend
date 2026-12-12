@@ -9,6 +9,7 @@ const port = Number(platformPort || process.env.VELYX_PORT || 4325);
 const provider = createGeminiProvider({
   apiKey: process.env.GEMINI_API_KEY?.trim(),
   model: process.env.VELYX_GEMINI_MODEL?.trim() || undefined,
+  thinking: process.env.VELYX_GEMINI_THINKING?.trim() || undefined,
 });
 
 const railway = Boolean(process.env.RAILWAY_ENVIRONMENT_ID);

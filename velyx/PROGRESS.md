@@ -22,6 +22,18 @@ Pembaruan 10 Desember 2026. Status di bawah merangkum verifikasi terakhir dan ha
 
 [Build Expo v5](https://expo.dev/accounts/velyx/projects/velyx/builds/f06e6c10-5fb0-416c-95d5-c8612d930f33) · [VELYX di Google Play](https://play.google.com/store/apps/details?id=com.velyx.translator)
 
+## Percepatan suara dan terjemahan (11 Desember 2026)
+
+- **Sebab lambat.** Mode suara memakai dua panggilan Gemini berurutan (transkripsi, lalu terjemahan). Keduanya memakai thinking bawaan Gemini 3.5 Flash (`medium`). Cek kuota ke Supabase (Singapura) berjalan sebelum model dipanggil, dan server berada di `us-west2`, jauh dari pengguna di Swiss. Log Railway mencatat 6,3–11,6 detik per permintaan suara.
+- **Perbaikan API (live, deployment `d789a295`).**
+  - Suara sekarang memakai satu panggilan yang menghasilkan transkrip, terjemahan, dan Sprechschrift sekaligus.
+  - `thinkingLevel` diatur `minimal`; bisa diubah lewat variabel `VELYX_GEMINI_THINKING` (`minimal`/`low`/`medium`/`high`).
+  - Cek kuota dan langganan berjalan paralel dengan model. Jika kuota ditolak, panggilan model dibatalkan.
+  - Region Railway pindah ke `europe-west4` (Belanda).
+- **Hasil uji live.** Tiga permintaan suara berdurasi 2,3–3,2 detik di server, transkrip dan terjemahan benar. Tes backend 12/12 lulus.
+- **Perbaikan app.** Rekaman memakai AAC mono 16 kHz 32 kbps, bukan stereo 44,1 kHz 128 kbps, sehingga ukuran unggahan turun sekitar empat kali.
+- **Build v8 / build 5.** Android versionCode 8 (EAS `2994aa14`) live di Internal Testing sebagai "VELYX v8". iOS build 5 (EAS `e3c507f9`) berstatus `VALID` / `IN_BETA_TESTING` di grup internal TestFlight.
+
 ## Perbaikan setelah uji v6 (10 Desember 2026, malam)
 
 - Persetujuan AI disimpan permanen di SecureStore (`velyx-ai-consent`). Pengguna cukup menyetujuinya sekali, dan bisa mencabutnya di Konto.

@@ -116,10 +116,13 @@ export function createAccess({ supabaseUrl, publicKey, gatewayToken, stripeKey, 
   async function reserve(request, pair) {
     const identity = await identify(request);
     if (identity.accountId) {
+      // Ask RevenueCat while the billing row loads; it is only awaited when web billing is not active.
+      const native = nativeBilling?.subscribed(identity.accountId);
+      native?.catch(() => undefined);
       const row = await billingRow({ account_id: `eq.${identity.accountId}` });
       const stale = row && (!row.checked_at || Date.now() - Date.parse(row.checked_at) > 60_000);
       const billing = stale ? await synchronize(row) : row;
-      if ((stripe && billing?.active) || await nativeBilling?.subscribed(identity.accountId)) return {};
+      if ((stripe && billing?.active) || await native) return {};
     }
     const usage = await trial("reserve", identity, { input_pair: pair });
     if (usage.claimed) throw authFailure();

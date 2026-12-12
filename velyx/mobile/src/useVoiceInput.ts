@@ -3,6 +3,7 @@ import { AppState } from "react-native";
 import {
   AudioModule,
   RecordingPresets,
+  type RecordingOptions,
   setAudioModeAsync,
   useAudioRecorder,
   useAudioRecorderState,
@@ -11,6 +12,18 @@ import { File } from "expo-file-system";
 
 import { MAX_RECORD_SECONDS, TranslationError, type Recording } from "./api";
 import { readRecording } from "./recordingFile";
+
+/**
+ * Speech needs far less than music quality: the model hears audio at 16 kHz mono anyway.
+ * A 10-second phrase drops from ~160 KB to ~40 KB, so the upload finishes much sooner on mobile data.
+ */
+const SPEECH_RECORDING: RecordingOptions = {
+  ...RecordingPresets.HIGH_QUALITY,
+  sampleRate: 16000,
+  numberOfChannels: 1,
+  bitRate: 32000,
+  web: { mimeType: "audio/webm", bitsPerSecond: 32000 },
+};
 
 export type VoiceOwner = string;
 export type VoiceResult = { recording: Recording } | { error: string };
@@ -21,7 +34,7 @@ export type StartResult = "started" | "micPermission" | "micError" | "busy";
  * so a result can never reach another screen or conversation turn.
  */
 export function useVoiceInput() {
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recorder = useAudioRecorder(SPEECH_RECORDING);
   const state = useAudioRecorderState(recorder, 250);
   const [owner, setOwner] = useState<VoiceOwner | null>(null);
   const ownerRef = useRef<VoiceOwner | null>(null);
