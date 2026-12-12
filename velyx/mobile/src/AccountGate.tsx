@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, AppState, BackHandler, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import type { AuthError, Session } from "@supabase/supabase-js";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Ionicons from "@expo/vector-icons/Ionicons";
 
+import { BackButton } from "./components";
 import { messages, readLocale, saveLocale, type Locale, type Messages } from "./i18n";
 
 import { deletePhrasebook } from "./phrasebook";
@@ -448,7 +448,7 @@ export function AccountGate({ children, onShowAccount }: { children: (account: A
                   <Text style={styles.wordmark}>VELYX</Text>
                 </View>
                 {form !== "reset" && (
-                  <AccountAction label={closesToTab ? u.back : t.signInBack} icon="arrow-back" disabled={sending}
+                  <BackButton label={closesToTab ? u.back : t.signInBack} disabled={sending}
                     onPress={() => closesToTab ? showTranslator() : changeForm("signin")} />
                 )}
                 <Text accessibilityRole="header" style={styles.title}>{t[screen.title]}</Text>
@@ -506,19 +506,15 @@ export function AccountGate({ children, onShowAccount }: { children: (account: A
   );
 }
 
-function AccountAction({ label, disabled, onPress, icon, danger }: {
+function AccountAction({ label, disabled, onPress }: {
   label: string;
   disabled: boolean;
   onPress: () => void;
-  icon?: ComponentProps<typeof Ionicons>["name"];
-  danger?: boolean;
 }) {
-  const color = danger ? colors.error : colors.teal;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [accountStyles.action, pressed && styles.pressed, disabled && styles.disabled]}>
-      {icon && <Ionicons name={icon} size={18} color={color} />}
-      <Text style={[accountStyles.actionText, { color }]}>{label}</Text>
+      <Text style={accountStyles.actionText}>{label}</Text>
     </Pressable>
   );
 }

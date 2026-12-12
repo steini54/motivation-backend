@@ -13,13 +13,25 @@ export const nativePurchasesAvailable = !isRunningInExpoGo() &&
 
 let currentOperation: Promise<unknown> = Promise.resolve();
 
-function withAccount<T>(accountId: string, action: () => Promise<T>): Promise<T> {
-  const operation = currentOperation.then(async () => {
+const STORE_READ_TIMEOUT = 12_000;
+
+function withTimeout<T>(work: Promise<T>, milliseconds: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const limit = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error("The store did not respond.")), milliseconds);
+  });
+  return Promise.race([work, limit]).finally(() => clearTimeout(timer));
+}
+
+/** Runs store calls one after another. Reads get a time limit, so a silent store cannot block later calls. */
+function withAccount<T>(accountId: string, action: () => Promise<T>, timeout?: number): Promise<T> {
+  const run = async () => {
     if (!nativePurchasesAvailable || !apiKey) throw new Error("Native billing is unavailable.");
     if (!await Purchases.isConfigured()) Purchases.configure({ apiKey, appUserID: accountId });
     else if (await Purchases.getAppUserID() !== accountId) await Purchases.logIn(accountId);
     return action();
-  });
+  };
+  const operation = currentOperation.then(() => timeout ? withTimeout(run(), timeout) : run());
   currentOperation = operation.catch(() => undefined);
   return operation;
 }
@@ -38,7 +50,7 @@ export function loadNativePlan(accountId: string): Promise<NativePlan | null> {
     }
     if (storePackage.product.subscriptionPeriod !== "P1M") return null;
     return { price: storePackage.product.priceString, storePackage };
-  });
+  }, STORE_READ_TIMEOUT);
 }
 
 export function getNativeSubscription(accountId: string): Promise<boolean> {
@@ -46,7 +58,7 @@ export function getNativeSubscription(accountId: string): Promise<boolean> {
     await Purchases.invalidateCustomerInfoCache();
     const info = await Purchases.getCustomerInfo();
     return Boolean(info.entitlements.active[entitlement]);
-  });
+  }, STORE_READ_TIMEOUT);
 }
 
 export function runNativeAction(accountId: string, action: NativeAction, plan: NativePlan | null): Promise<NativeResult> {

@@ -22,6 +22,16 @@ Pembaruan 10 Desember 2026. Status di bawah merangkum verifikasi terakhir dan ha
 
 [Build Expo v5](https://expo.dev/accounts/velyx/projects/velyx/builds/f06e6c10-5fb0-416c-95d5-c8612d930f33) · [VELYX di Google Play](https://play.google.com/store/apps/details?id=com.velyx.translator)
 
+## Revisi UI, tampilan Pro, dan status langganan (12 Desember 2026)
+
+- **Phrasebook.** Tombol Back seukuran isinya dan berjarak dari garis atas. Setiap tampilan dimulai dari posisi paling atas.
+- **Account.** Kuota gratis berbentuk pil yang bisa digeser. Ikon pada baris aksi memakai ukuran dan kotak yang sama.
+- **VELYX Pro.** Halaman upgrade memakai latar gelap dengan aksen emas dan daftar manfaat. Pop-up sukses muncul setelah pembelian atau pemulihan langganan, juga saat halaman upgrade sudah ditutup.
+- **Loading status.** Penyegaran berjalan di latar belakang: status yang sudah diketahui tetap tampil dan tombol tetap aktif. Pembacaan store dibatasi 12 detik dan status server 15 detik. Kegagalan sekarang menampilkan "Status unavailable", bukan "Checking status …" tanpa akhir.
+- **API (live, deployment `af24d2ae`).** `/v1/access` membaca kuota, penagihan web, dan RevenueCat secara paralel.
+- **Build.** Android versionCode 9 (EAS `ce0b9056`) di Internal Testing sebagai "VELYX v9". iOS build 6 (EAS `2a12fbed`) di TestFlight. Tampilan dan alur belum diuji di HP.
+- **Skenario tes.** Lihat [TEST-SCENARIO.md](TEST-SCENARIO.md).
+
 ## Percepatan suara dan terjemahan (11 Desember 2026)
 
 - **Sebab lambat.** Mode suara memakai dua panggilan Gemini berurutan (transkripsi, lalu terjemahan). Keduanya memakai thinking bawaan Gemini 3.5 Flash (`medium`). Cek kuota ke Supabase (Singapura) berjalan sebelum model dipanggil, dan server berada di `us-west2`, jauh dari pengguna di Swiss. Log Railway mencatat 6,3–11,6 detik per permintaan suara.
@@ -65,3 +75,9 @@ Diperbarui 10 Desember 2026, sore.
 ## Catatan proyek
 
 [Task tracker](tracker.html) · [Infrastruktur](INFRASTRUCTURE.md) · [Rencana teknis](TECHNICAL-PLAN.md)
+
+## Ikon baru (12 Desember 2026)
+
+- Ikon iOS dan Android standar: `assets/velyx-speech-app-icon-v2.png`. Foreground adaptif: `assets/velyx-speech-android-foreground-v2.png` di atas `#FFFFFF`.
+- `monochromeImage` dilepas karena masih berisi logo lama.
+- Android versionCode 10 (EAS `053939ed`) live di Play internal. iOS build 7 (EAS `4f7ab7bd`) terkirim ke App Store Connect.

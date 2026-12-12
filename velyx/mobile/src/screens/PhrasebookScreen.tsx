@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
 import type { PartnerLanguage } from "../api";
-import { BigTextModal, PhraseActions, SmallAction } from "../components";
+import { BackButton, BigTextModal, PhraseActions, SmallAction } from "../components";
 import { languageNames, messages, type Locale } from "../i18n";
 import { packIcons, packIds, packs, type PackId } from "../phrasePacks";
 import { sortPhrases, type Phrasebook, type PhraseInput, type SavedPhrase } from "../phrasebook";
@@ -26,6 +26,11 @@ export function PhrasebookScreen({ locale, phrasebook, active, goTranslate }: {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [problem, setProblem] = useState("");
   const packTitles: Record<PackId, string> = { cafe: u.packCafe, hotel: u.packHotel, transport: u.packTransport };
+
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  // Each view starts at its top, not where the previous list was scrolled to.
+  useEffect(() => { scroll.current?.scrollTo({ y: 0, animated: false }); }, [view, section]);
 
   // Android back closes a detail view before leaving the tab.
   useEffect(() => {
@@ -154,10 +159,10 @@ export function PhrasebookScreen({ locale, phrasebook, active, goTranslate }: {
 
   const title = view.kind === "pack" || view.kind === "packPhrase" ? packTitles[view.pack] : u.tabPhrasebook;
   return (
-    <ScrollView contentContainerStyle={styles.scroll}>
+    <ScrollView ref={scroll} contentContainerStyle={styles.scroll}>
       <View style={styles.content}>
         <View style={styles.masthead}><Text style={styles.wordmark}>VELYX</Text></View>
-        {view.kind !== "list" && <SmallAction icon="arrow-back" label={u.back} onPress={goBack} />}
+        {view.kind !== "list" && <BackButton label={u.back} onPress={goBack} />}
         <Text accessibilityRole="header" style={styles.title}>{title}</Text>
         {view.kind === "list" && (
           <View style={styles.modes} accessibilityRole="tablist">

@@ -60,11 +60,11 @@ export class TranslationError extends Error {
   }
 }
 
-async function apiRequest(endpoint: string, method: "POST" | "GET", accessToken?: string, body?: object) {
+async function apiRequest(endpoint: string, method: "POST" | "GET", accessToken?: string, body?: object, timeout = 60_000) {
   if (!apiUrl) throw new TranslationError("provider_unconfigured");
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 60000);
+  const timer = setTimeout(() => controller.abort(), timeout);
   try {
     const response = await fetch(`${apiUrl}${endpoint}`, {
       method,
@@ -101,7 +101,7 @@ export async function translate(request: TranslationRequest, accessToken?: strin
 }
 
 export function getAccessSummary(accessToken?: string): Promise<AccessSummary> {
-  return apiRequest("/v1/access", "GET", accessToken);
+  return apiRequest("/v1/access", "GET", accessToken, undefined, 15_000);
 }
 
 export async function getBillingLink(kind: "checkout" | "portal", accessToken: string) {

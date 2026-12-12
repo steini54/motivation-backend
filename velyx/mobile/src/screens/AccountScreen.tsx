@@ -4,22 +4,24 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { accessLabels } from "../AccessPanel";
 import type { AccountApi } from "../AccountGate";
-import type { PartnerLanguage } from "../api";
-import { languageNames, messages } from "../i18n";
+import { messages } from "../i18n";
+import { GoldButton, QuotaPills } from "../membership";
 import { privacyPolicyUrl, type Billing } from "../useBilling";
 import { uiCopy } from "../uiCopy";
-import { colors, styles } from "../styles";
+import { colors, serif, styles } from "../styles";
 
-const partners: PartnerLanguage[] = ["it", "fr", "en"];
+const PANEL_PADDING = 18;
 
-function Row({ icon, label, onPress, disabled = false, danger = false }: {
-  icon: ComponentProps<typeof Ionicons>["name"]; label: string; onPress: () => void; disabled?: boolean; danger?: boolean;
+function Row({ icon, label, onPress, disabled = false, danger = false, busy = false }: {
+  icon: ComponentProps<typeof Ionicons>["name"]; label: string; onPress: () => void; disabled?: boolean; danger?: boolean; busy?: boolean;
 }) {
   const color = danger ? colors.error : colors.teal;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [local.row, pressed && styles.pressed, disabled && styles.disabled]}>
-      <Ionicons name={icon} size={19} color={color} />
+      <View style={local.rowIcon}>
+        {busy ? <ActivityIndicator size="small" color={color} /> : <Ionicons name={icon} size={22} color={color} />}
+      </View>
       <Text style={[local.rowLabel, { color }]}>{label}</Text>
     </Pressable>
   );
@@ -32,7 +34,6 @@ export function AccountScreen({ account, billing, active, aiConsent, revokeConse
   const t = messages[locale];
   const u = uiCopy(locale);
   const access = accessLabels(locale);
-  const names = languageNames[locale];
   const storedName = typeof session?.user.user_metadata?.display_name === "string" ? session.user.user_metadata.display_name : "";
   const [name, setName] = useState(storedName);
   const [nameNote, setNameNote] = useState("");
@@ -46,7 +47,7 @@ export function AccountScreen({ account, billing, active, aiConsent, revokeConse
   }, [active]);
 
   const summary = billing.summary;
-  const status = billing.purchasePending ? u.pending : billing.subscribed ? u.proActive : summary ? u.free : u.checking;
+  const status = billing.purchasePending ? u.pending : billing.subscribed ? u.proActive : summary ? u.free : billing.statusFailed ? u.statusUnknown : u.checking;
   const canManage = Boolean(session) && (billing.nativeReady ? Boolean(summary?.nativeSubscribed || billing.nativeSubscribed) : Boolean(summary?.hasBilling));
   const disabled = account.busy || account.savingLocale;
 
@@ -100,34 +101,50 @@ export function AccountScreen({ account, billing, active, aiConsent, revokeConse
           )}
         </View>
 
-        <View style={local.panel}>
-          <Text accessibilityRole="header" style={local.sectionTitle}>{u.plan}</Text>
-          <View style={[local.badge, billing.subscribed && local.badgePro]} accessibilityLiveRegion="polite">
-            <Ionicons name={billing.subscribed ? "star" : billing.purchasePending ? "time-outline" : "star-outline"} size={18}
-              color={billing.subscribed ? colors.surface : colors.teal} />
-            <Text style={[local.badgeText, billing.subscribed && local.badgeTextPro]}>{status}</Text>
+        <View style={[local.panel, local.clipped]}>
+          <View style={local.planHeader}>
+            <Text accessibilityRole="header" style={local.sectionTitle}>{u.plan}</Text>
+            {!billing.subscribed && (
+              <View style={local.badge} accessibilityLiveRegion="polite">
+                {!summary && billing.loading ? <ActivityIndicator size="small" color={colors.teal} />
+                  : <Ionicons name={billing.purchasePending ? "time-outline" : "person-outline"} size={16} color={colors.teal} />}
+                <Text style={local.badgeText}>{status}</Text>
+              </View>
+            )}
           </View>
-          {billing.busy && <ActivityIndicator color={colors.teal} />}
-          {summary && !billing.subscribed && (
-            <View style={local.quota}>
-              <Text style={styles.label}>{access.allowance}</Text>
-              {partners.map((partner) => (
-                <View key={partner} style={local.quotaRow}>
-                  <Text style={styles.consentText}>{names.de} ↔ {names[partner]}</Text>
-                  <Text style={styles.label}>{access.remainingCount.replace("{count}", String(summary.remaining[partner]))}</Text>
-                </View>
-              ))}
+          {billing.subscribed ? (
+            <View style={local.pro}>
+              <View style={local.proTitleRow}>
+                <Ionicons name="star" size={22} color={colors.gold} />
+                <Text accessibilityLiveRegion="polite" style={local.proTitle}>{u.proActive}</Text>
+              </View>
+              <Text style={local.proText}>{u.proDetail}</Text>
             </View>
+          ) : (
+            <>
+              {summary && (
+                <View style={local.quota}>
+                  <Text style={styles.label}>{access.allowance}</Text>
+                  <QuotaPills locale={locale} remaining={summary.remaining} label={access.remainingCount} inset={PANEL_PADDING} />
+                </View>
+              )}
+              {!billing.purchasePending && (
+                <View style={local.pro}>
+                  <View style={local.proTitleRow}>
+                    <Ionicons name="star" size={22} color={colors.gold} />
+                    <Text style={local.proTitle}>{u.proTeaser}</Text>
+                  </View>
+                  <Text style={local.proText}>{u.proTeaserDetail}</Text>
+                  <GoldButton label={u.upgrade} disabled={billing.busy} onPress={() => billing.openPanel("billing")} />
+                </View>
+              )}
+            </>
           )}
-          {!billing.subscribed && !billing.purchasePending && (
-            <Pressable accessibilityRole="button" disabled={billing.busy} onPress={() => billing.openPanel("billing")}
-              style={[styles.primary, local.selfStart, billing.busy && styles.disabled]}>
-              <Text style={styles.primaryLabel}>{u.upgrade}</Text>
-            </Pressable>
-          )}
-          {canManage && <Row icon="card-outline" label={u.manage} disabled={billing.busy} onPress={() => void billing.act("portal")} />}
-          {session && billing.nativeReady && <Row icon="refresh-circle-outline" label={u.restore} disabled={billing.busy} onPress={() => void billing.act("restore")} />}
-          <Row icon="sync-outline" label={u.refresh} disabled={billing.busy} onPress={() => void billing.refresh()} />
+          <View>
+            {canManage && <Row icon="card-outline" label={u.manage} disabled={billing.busy} onPress={() => void billing.act("portal")} />}
+            {session && billing.nativeReady && <Row icon="bag-check-outline" label={u.restore} disabled={billing.busy} onPress={() => void billing.act("restore")} />}
+            <Row icon="refresh-outline" label={u.refresh} busy={billing.busy} disabled={billing.busy} onPress={() => void billing.refreshNow()} />
+          </View>
           {billing.problem ? <Text accessibilityRole="alert" style={local.error}>{billing.problem}</Text> : null}
         </View>
 
@@ -149,9 +166,11 @@ export function AccountScreen({ account, billing, active, aiConsent, revokeConse
         {session && (
           <View style={local.panel}>
             <Text accessibilityRole="header" style={local.sectionTitle}>{u.security}</Text>
-            <Row icon="key-outline" label={t.changePw} disabled={disabled} onPress={() => account.openForm("password")} />
-            <Row icon="log-out-outline" label={t.signOut} disabled={disabled} onPress={() => void account.logout()} />
-            <Row icon="trash-outline" label={t.deleteAccount} danger disabled={disabled} onPress={() => account.openForm("delete")} />
+            <View>
+              <Row icon="key-outline" label={t.changePw} disabled={disabled} onPress={() => account.openForm("password")} />
+              <Row icon="log-out-outline" label={t.signOut} disabled={disabled} onPress={() => void account.logout()} />
+              <Row icon="trash-outline" label={t.deleteAccount} danger disabled={disabled} onPress={() => account.openForm("delete")} />
+            </View>
             {account.busy && <ActivityIndicator color={colors.teal} />}
           </View>
         )}
@@ -169,7 +188,7 @@ export function AccountScreen({ account, billing, active, aiConsent, revokeConse
 }
 
 const local = StyleSheet.create({
-  panel: { marginTop: 14, padding: 18, gap: 12, borderRadius: 16, borderWidth: 1, borderColor: colors.rule, backgroundColor: colors.surface },
+  panel: { marginTop: 14, padding: PANEL_PADDING, gap: 12, borderRadius: 16, borderWidth: 1, borderColor: colors.rule, backgroundColor: colors.surface },
   identity: { flexDirection: "row", alignItems: "center", gap: 12 },
   identityText: { flex: 1, gap: 2 },
   name: { color: colors.ink, fontSize: 19, fontWeight: "800" },
@@ -178,14 +197,18 @@ const local = StyleSheet.create({
   selfStart: { alignSelf: "flex-start" },
   buttons: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10 },
   sectionTitle: { color: colors.ink, fontSize: 16, fontWeight: "700" },
-  badge: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, backgroundColor: colors.tint },
-  badgePro: { backgroundColor: colors.teal },
-  badgeText: { color: colors.teal, fontSize: 15, fontWeight: "800" },
-  badgeTextPro: { color: colors.surface },
-  quota: { gap: 6 },
-  quotaRow: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
-  row: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10 },
-  rowLabel: { color: colors.teal, fontSize: 15, fontWeight: "700" },
+  clipped: { overflow: "hidden" },
+  planHeader: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  badge: { minHeight: 34, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 17, backgroundColor: colors.tint },
+  badgeText: { color: colors.teal, fontSize: 14, fontWeight: "800" },
+  quota: { gap: 9 },
+  pro: { padding: 18, gap: 12, borderRadius: 18, backgroundColor: colors.night },
+  proTitleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  proTitle: { flex: 1, color: colors.surface, fontFamily: serif, fontSize: 22, lineHeight: 29 },
+  proText: { color: colors.nightMuted, fontSize: 15, lineHeight: 21 },
+  row: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 12 },
+  rowIcon: { width: 26, alignItems: "center" },
+  rowLabel: { flexShrink: 1, color: colors.teal, fontSize: 15, fontWeight: "700" },
   language: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.rule, borderRadius: 10 },
   languageActive: { borderColor: colors.teal, backgroundColor: colors.tint },
   message: { marginTop: 4, color: colors.ink, backgroundColor: colors.tint, padding: 12, borderRadius: 8, lineHeight: 20 },

@@ -102,11 +102,14 @@ export function createAccess({ supabaseUrl, publicKey, gatewayToken, stripeKey, 
 
   async function status(request) {
     const identity = await identify(request);
-    const usage = await trial("status", identity);
+    const { accountId } = identity;
+    const [usage, billing, nativeActive] = await Promise.all([
+      trial("status", identity),
+      accountId ? billingRow({ account_id: `eq.${accountId}` }).then(synchronize) : undefined,
+      accountId ? nativeBilling?.subscribed(accountId) : false,
+    ]);
     if (usage.claimed) throw authFailure();
-    const row = identity.accountId && await billingRow({ account_id: `eq.${identity.accountId}` });
-    const billing = await synchronize(row);
-    const nativeSubscribed = Boolean(identity.accountId && nativeBilling && await nativeBilling.subscribed(identity.accountId));
+    const nativeSubscribed = Boolean(nativeActive);
     // Only the configured web app advertises a web checkout.
     const price = allowedWeb(request) ? await getPrice().catch(() => null) : null;
     return { remaining: usage.remaining, subscribed: Boolean(stripe && billing?.active) || nativeSubscribed,

@@ -23,8 +23,12 @@ export function useBilling({ locale, accessToken, accountId }: { locale: Locale;
   const [busy, setBusy] = useState(false);
   const [exhausted, setExhausted] = useState(false);
   const [watching, setWatching] = useState(false);
-  const request = useRef(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [statusFailed, setStatusFailed] = useState(false);
+  const acting = useRef(false);
+  const currentRefresh = useRef<Promise<void> | null>(null);
   const accessCopy = accessLabels(locale);
+  const subscribed = Boolean(summary?.subscribed || nativeSubscribed);
   const nativeReady = nativePurchasesAvailable && Boolean(accountId && (summary?.nativeBillingEnabled || nativeSubscribed));
 
   function confirmActivation() {
@@ -34,10 +38,29 @@ export function useBilling({ locale, accessToken, accountId }: { locale: Locale;
     setShowActivation(true);
   }
 
-  async function refresh() {
-    if (request.current) return;
-    request.current = true;
+  /** Updates quietly: known status stays on screen and buttons stay usable. */
+  function refresh(): Promise<void> {
+    if (acting.current) return Promise.resolve();
+    if (!currentRefresh.current) {
+      setRefreshing(true);
+      currentRefresh.current = loadStatus().finally(() => {
+        currentRefresh.current = null;
+        setRefreshing(false);
+      });
+    }
+    return currentRefresh.current;
+  }
+
+  /** The user asked for an update, so show that it is running. */
+  async function refreshNow() {
+    if (acting.current) return;
     setBusy(true);
+    await refresh();
+    setBusy(false);
+  }
+
+  async function loadStatus() {
+    setStatusFailed(false);
     setProblem("");
     try {
       const storeAccount = nativePurchasesAvailable ? accountId : undefined;
@@ -70,20 +93,19 @@ export function useBilling({ locale, accessToken, accountId }: { locale: Locale;
         }
       }
     } catch (cause) {
+      setStatusFailed(true);
       setProblem(cause instanceof TranslationError && cause.code === "sign_in_required" ? "" :
         billingMessage(locale, cause instanceof TranslationError ? cause.code : "billing_unavailable"));
-    } finally {
-      request.current = false;
-      setBusy(false);
     }
   }
 
-  // Refresh whenever the paywall or the Account tab shows subscription state.
+  // Load once at start so the status is ready before the Account tab opens, then again
+  // whenever subscription state becomes visible or the session token is renewed.
   const visible = panel === "billing" || watching;
 
   useEffect(() => {
-    if (visible) void refresh();
-  }, [visible]);
+    void refresh();
+  }, [visible, accessToken]);
 
   useEffect(() => {
     if (!visible || !accountId || !nativePurchasesAvailable) return;
@@ -104,11 +126,13 @@ export function useBilling({ locale, accessToken, accountId }: { locale: Locale;
   }, [visible, purchasePending, accountId, accessToken, locale, nativeSubscribed]);
 
   async function act(kind: NativeAction) {
-    if (!accessToken || request.current) return;
-    request.current = true;
+    if (!accessToken || acting.current) return;
+    acting.current = true;
     setBusy(true);
-    setProblem("");
     try {
+      // A quiet refresh may still be running; let it finish so it cannot overwrite the result.
+      await currentRefresh.current;
+      setProblem("");
       if (Platform.OS === "web") {
         if (kind !== "restore") window.location.assign(await getBillingLink(kind, accessToken));
         return;
@@ -128,9 +152,8 @@ export function useBilling({ locale, accessToken, accountId }: { locale: Locale;
       if (result === "cancelled" || result === "opened") return;
       if (result === "active" && kind === "checkout") confirmActivation();
       else if (result === "active") {
-        setNativeSubscribed(true);
-        setNativePlan(null);
-        if (purchasePending) confirmActivation();
+        if (subscribed && !purchasePending) setNativeSubscribed(true);
+        else confirmActivation();
       } else if (result === "pending") setPurchasePending(true);
       const updated = await getAccessSummary(accessToken).catch((cause) => {
         if (result === "nothing_to_restore") throw cause;
@@ -143,7 +166,7 @@ export function useBilling({ locale, accessToken, accountId }: { locale: Locale;
     } catch (cause) {
       setProblem(billingMessage(locale, cause instanceof TranslationError ? cause.code : ""));
     } finally {
-      request.current = false;
+      acting.current = false;
       setBusy(false);
     }
   }
@@ -159,10 +182,11 @@ export function useBilling({ locale, accessToken, accountId }: { locale: Locale;
     setProblem("");
   }
 
-  const subscribed = Boolean(summary?.subscribed || nativeSubscribed);
   return {
-    panel, summary, nativePlan, nativeSubscribed, nativeReady, purchasePending, showActivation, problem, busy, exhausted, subscribed,
-    refresh, act, openPanel, closePanel, setWatching, dismissActivation: () => setShowActivation(false),
+    panel, summary, nativePlan, nativeSubscribed, nativeReady, purchasePending, showActivation, problem, busy, exhausted, subscribed, statusFailed,
+    // Only the first load has nothing to show yet; later refreshes stay in the background.
+    loading: refreshing && (!summary || (nativeReady && !subscribed && !purchasePending && !nativePlan)),
+    refreshNow, act, openPanel, closePanel, setWatching,
   };
 }
 

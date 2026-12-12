@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panduan Tes VELYX</title>
+<style>
+  :root {
+    --paper: #f5f3eb; --surface: #fdfbf6; --ink: #143633; --muted: #526960;
+    --rule: #d0d9ce; --teal: #12695e; --tint: #e0ece1;
+    --error: #8a3029; --error-tint: #f5e3dc;
+    --night: #0c2522; --gold: #e2bf7c;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: "Avenir Next", "Segoe UI Variable Text", "Segoe UI", "Helvetica Neue", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--sans); }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  p { margin: 0; }
+  a { color: var(--teal); }
+
+  .layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); min-height: 100vh; }
+
+  /* Navigasi */
+  aside { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 30px 18px 24px; border-right: 1px solid var(--rule); display: flex; flex-direction: column; }
+  .wordmark { padding: 0 12px; color: var(--teal); font-weight: 800; letter-spacing: 3.4px; font-size: 15px; }
+  .progress { padding: 16px 12px 20px; }
+  .progress p { font-size: 14px; color: var(--muted); }
+  .bar { height: 6px; margin-top: 8px; border-radius: 3px; background: var(--rule); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--teal); transition: width .3s; }
+  nav { display: flex; flex-direction: column; gap: 2px; }
+  nav button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 10px; background: none; text-align: left; font-size: 15px; }
+  nav button:hover { background: var(--tint); }
+  nav button[aria-current] { background: var(--teal); color: #fff; font-weight: 600; }
+  nav .count { margin-left: auto; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  nav button[aria-current] .count { color: #fff; }
+  nav .split { margin-top: 12px; }
+  .reset { margin: auto 12px 0; padding: 16px 0 0; border: 0; background: none; color: var(--muted); font-size: 14px; text-align: left; text-decoration: underline; }
+
+  /* Isi */
+  main { width: 100%; max-width: 800px; padding: 48px 48px 100px; }
+  h1 { margin: 0; font: 400 38px/1.2 var(--serif); letter-spacing: -.8px; text-wrap: balance; }
+  .lead { margin-top: 10px; max-width: 60ch; color: var(--muted); }
+  .note { margin-top: 20px; padding: 14px 18px; border-radius: 12px; background: var(--tint); }
+  .note.warn { background: var(--error-tint); color: var(--error); }
+  .note ul { margin: 6px 0 0; padding-left: 20px; }
+  .steps { margin: 28px 0 0; padding: 0; list-style: none; }
+  .steps > li { border-top: 1px solid var(--rule); }
+  .steps > li:last-child { border-bottom: 1px solid var(--rule); }
+  .steps > li.open { margin: 0 -24px; padding: 0 24px; border: 1px solid var(--rule); border-radius: 18px; background: var(--surface); }
+  .steps > li.open + li { border-top: 0; }
+  .row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 62px; padding: 12px 0; border: 0; background: none; text-align: left; }
+  .mark { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--rule); font-size: 13px; font-weight: 700; color: var(--muted); }
+  .open .mark { border-color: var(--teal); color: var(--teal); }
+  .ok .mark { background: var(--teal); border-color: var(--teal); color: #fff; }
+  .bad .mark { background: var(--error); border-color: var(--error); color: #fff; }
+  .row strong { font-weight: 600; }
+  .open .row strong { font-size: 19px; line-height: 1.35; }
+  .ok:not(.open) .row strong { color: var(--muted); font-weight: 400; }
+  .body { padding: 0 0 24px 54px; }
+  .body h3 { margin: 20px 0 6px; font-size: 14px; font-weight: 700; color: var(--muted); }
+  .body ol, .body ul { margin: 0; padding-left: 20px; }
+  .body li { margin: 4px 0; }
+
+  /* Kalimat */
+  .say { margin-top: 14px; padding: 18px 20px; border-radius: 14px; background: var(--night); color: #fff; }
+  .say .meta { font-size: 14px; color: var(--gold); }
+  .say blockquote { margin: 8px 0 6px; font: 22px/1.4 var(--serif); overflow-wrap: anywhere; }
+  .say .mean { font-size: 15px; color: #b9cfc8; }
+  .say.them { background: var(--teal); }
+  .say.them .mean { color: #e0ece1; }
+  .say.them .meta { color: #f4ddb0; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 10px 20px; border: 1.5px solid var(--teal); border-radius: 12px; background: none; color: var(--teal); font-weight: 600; text-decoration: none; }
+  .btn:hover { background: var(--tint); }
+  .btn.main { background: var(--teal); color: #fff; }
+  .btn.main:hover { background: var(--ink); }
+  .btn.bad { border-color: var(--error); color: var(--error); }
+  .btn.bad:hover, .btn.bad[aria-pressed=true] { background: var(--error-tint); }
+  .say .btn { border-color: #ffffff80; color: #fff; }
+  .say .btn:hover { background: #ffffff1f; }
+  .say .btn.main { background: var(--gold); border-color: var(--gold); color: var(--night); }
+  .say .btn.main:hover { background: #f0d6a3; }
+  .expect { margin-top: 18px; padding-left: 16px; border-left: 3px solid var(--teal); }
+  .expect b:first-child { display: block; font-size: 14px; color: var(--teal); }
+  label { display: block; margin-top: 16px; font-size: 15px; font-weight: 600; }
+  input, textarea { display: block; width: 100%; margin-top: 6px; padding: 11px 14px; border: 1.5px solid var(--rule); border-radius: 10px; background: #fff; font-weight: 400; }
+  input.short { width: 120px; }
+  .done { margin-top: 28px; }
+
+  /* Daftar kalimat dan laporan */
+  h2 { margin: 40px 0 4px; font: 400 25px/1.3 var(--serif); }
+  .lines { margin-top: 14px; }
+  .line { display: grid; grid-template-columns: 1fr auto; gap: 4px 18px; align-items: center; padding: 16px 0; border-top: 1px solid var(--rule); }
+  .line .q { font: 19px/1.4 var(--serif); overflow-wrap: anywhere; }
+  .line small { font-size: 14px; color: var(--muted); }
+  .line .actions { margin: 0; flex-wrap: nowrap; }
+  .chat { display: flex; flex-direction: column; gap: 14px; margin-top: 18px; }
+  .chat .say { width: 86%; margin: 0; }
+  .chat .them { align-self: flex-end; }
+  pre { margin: 20px 0 0; padding: 20px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); font: 15px/1.6 var(--sans); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  #toast { position: fixed; left: 50%; bottom: 28px; padding: 12px 22px; border-radius: 24px; background: var(--ink); color: #fff; opacity: 0; transform: translate(-50%, 12px); transition: .2s; pointer-events: none; }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 820px) {
+    .layout { display: block; }
+    aside { position: sticky; z-index: 2; height: auto; padding: 14px 0 10px; border-right: 0; border-bottom: 1px solid var(--rule); background: var(--paper); }
+    .wordmark, .reset { display: none; }
+    .progress { padding: 0 18px 10px; }
+    nav { flex-direction: row; gap: 6px; padding: 0 18px; overflow-x: auto; }
+    nav button { flex: none; width: auto; border: 1px solid var(--rule); border-radius: 22px; }
+    nav .split { margin-top: 0; }
+    main { padding: 28px 18px 80px; }
+    h1 { font-size: 31px; }
+    .steps > li.open { margin: 0 -8px; padding: 0 12px; }
+    .body { padding-left: 0; }
+    .say .btn, .body > .actions .btn { flex: 1 1 100%; }
+    .line { grid-template-columns: 1fr; }
+    .line .actions { margin-top: 8px; }
+    .chat .say { width: 94%; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="wordmark">VELYX</div>
+    <div class="progress"><p id="total"></p><div class="bar"><i id="bar"></i></div></div>
+    <nav id="nav" aria-label="Bagian tes"></nav>
+    <button class="reset" id="reset">Mulai dari awal</button>
+  </aside>
+  <main id="main"></main>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+// Format langkah: id, t = judul, d = cara (daftar), say = kalimat, x = hasil yang benar.
+// Kalimat: t = teks, l = bahasa, m = arti, who = tombol di Conversation, type = diketik, bukan diputar.
+const LANG = { de: "Jerman", it: "Italia", fr: "Prancis", en: "Inggris" };
+
+const SECTIONS = [
+  { id: "P", name: "Persiapan", title: "Siapkan HP dan laptop", lead: "HP menjalankan VELYX. Laptop menjadi orang yang bicara lewat Google Translate.", steps: [
+    { id: "P1", t: "Pasang versi terbaru", d: ["Android: versi **v10** dari Play Store.", "iPhone: **build 7** dari TestFlight. Dipakai terakhir, di bagian iPhone."] },
+    { id: "P2", t: "Masuk dengan akun tester", d: ["Pakai akun tester yang sama di VELYX dan di Play Store."] },
+    { id: "P3", t: "Coba putar satu suara dari laptop", d: ["Klik **Buka di Google Translate**.", "Klik ikon speaker di kotak kiri.", "Dekatkan HP sekitar 20–30 cm dari speaker laptop."], say: [{ t: "Guten Morgen!", l: "de", m: "Selamat pagi!" }], x: "Suaranya terdengar jelas. Jangan kirim kalimat ini ke VELYX dulu, supaya kuota gratis tidak terpakai." },
+    { id: "P4", t: "Ingat urutan merekam", d: ["Ketuk **mic** di VELYX.", "Putar suara di laptop, tunggu sampai selesai.", "Ketuk **stop**."] },
+  ] },
+  { id: "A", name: "Tampilan", title: "Cek revisi tampilan", lead: "Semua yang kamu minta diperbaiki ada di sini.", steps: [
+    { id: "A1", t: "Tombol Back di Phrasebook", d: ["Buka **Phrasebook → Situations → Café**."], x: "Tombol **Back** kecil, di kiri, dan ada jarak dari garis atas." },
+    { id: "A2", t: "Halaman frasa terbuka dari atas", d: ["Gulir daftar ke bawah.", "Buka satu frasa."], x: "Halaman frasa mulai dari atas." },
+    { id: "A3", t: "Pil kuota gratis", d: ["Buka **Account**, lihat kartu Membership.", "Geser pilnya ke samping."], x: "Italian, French, dan English tertulis lengkap dan bisa digeser." },
+    { id: "A4", t: "Ikon Restore dan Refresh", d: ["Lihat **Restore purchases** dan **Refresh status**."], x: "Ukuran kedua ikon sama dan teksnya sejajar." },
+    { id: "A5", t: "Status tidak loading terus", d: ["Pindah ke **Translate**, lalu kembali ke **Account**.", "Ulangi 3 kali."], x: "Status langsung tampil, tanpa loading berulang." },
+    { id: "A6", t: "Status setelah keluar dari app", d: ["Di tab Account, keluar ke home HP.", "Buka app lagi."], x: "Status tetap tampil dan tombol tetap bisa ditekan." },
+    { id: "A7", t: "Halaman Pro", d: ["Ketuk **Upgrade to Pro**.", "Lihat saja, jangan beli dulu."], x: "Halaman gelap dengan aksen emas, harga, dan tombol **Go Pro now**." },
+  ] },
+  { id: "B", name: "Pengguna gratis", title: "Tes sebagai pengguna gratis", lead: "Kerjakan sebelum upgrade. Kuotanya 2 kalimat per pasangan bahasa, dan kedua arah memakai kuota yang sama.", note: "Kalau B1 atau B2 langsung memunculkan halaman Pro, kuotamu memang sudah habis. Lanjut ke bagian Upgrade, lalu ulangi B1–B2 setelah Pro aktif.", steps: [
+    { id: "B1", t: "Jerman ke Italia dengan suara", d: ["Di **Translate**, pilih **German → Italian**, mode **Speak**.", "Rekam kalimat ini.", "Setelah hasil muncul, ketuk **Save**."], say: [{ t: "Entschuldigung, wo ist der nächste Bahnhof?", l: "de", m: "Permisi, di mana stasiun terdekat?" }], x: "Mirip dengan: *Scusi, dov'è la stazione più vicina?*" },
+    { id: "B2", t: "Italia ke Jerman dengan ketikan", d: ["Pilih **Italian → German**, mode **Type**.", "Ketik kalimat ini, lalu kirim."], say: [{ t: "Vorrei prenotare un tavolo per due persone.", l: "it", m: "Saya ingin memesan meja untuk dua orang.", type: 1 }], x: "Mirip dengan: *Ich möchte einen Tisch für zwei Personen reservieren.*" },
+    { id: "B3", t: "Kuota Italian habis", d: ["Buka **Account**."], x: "Pil Italian menunjukkan **0 of 2**." },
+    { id: "B4", t: "Kalimat ketiga ditolak", d: ["Pilih **German → Italian**, mode **Type**.", "Kirim kalimat ini."], say: [{ t: "Guten Morgen!", l: "de", m: "Selamat pagi!", type: 1 }], x: "Tidak diterjemahkan. Halaman Pro muncul dengan pesan kuota habis." },
+  ] },
+  { id: "C", name: "Upgrade ke Pro", title: "Upgrade ke Pro", lead: "Langganan tes berakhir sendiri setelah sekitar 30 menit. Setelah bagian ini, langsung kerjakan Translate dan Conversation.", warn: "Jangan selesaikan pembelian kalau jendela Play tidak menyebut pembelian tes. Itu berarti uang sungguhan akan terpotong.", steps: [
+    { id: "C1", t: "Batalkan pembelian", d: ["Ketuk **Go Pro now**.", "Batalkan di jendela Play."], x: "Kembali ke halaman Pro, tanpa pop-up sukses." },
+    { id: "C2", t: "Selesaikan pembelian tes", d: ["Ketuk **Go Pro now** lagi.", "Pastikan jendela Play menyebut **pembelian tes**.", "Selesaikan pembelian."], x: "Pop-up **Welcome to VELYX Pro!** muncul." },
+    { id: "C3", t: "Tutup pop-up", d: ["Ketuk **Let's go**."], x: "Pop-up dan halaman Pro tertutup. Account menampilkan **VELYX Pro active**." },
+    { id: "C4", t: "Status tetap Pro", d: ["Tutup app sepenuhnya.", "Buka lagi."], x: "Status tetap Pro." },
+  ] },
+  { id: "D", name: "Translate", title: "Translate dengan Pro", lead: "Semua memakai mode Speak. Hitung detik dari ketuk stop sampai hasil muncul, targetnya sekitar 2–5 detik di Wi-Fi.", list: ["Di setiap hasil, cek juga:", "“You said” sama dengan kalimat yang diputar.", "Panduan pengucapan ada untuk seluruh kalimat.", "**Copy** menyalin terjemahan, dan **Show** membuka teks besar."], steps: [
+    { id: "D1", sec: 1, t: "Prancis ke Jerman: alergi", d: ["Pilih **French → German**, rekam kalimat ini.", "Ketuk **Save** setelah hasil muncul."], say: [{ t: "Je suis allergique aux noix. Est-ce qu'il y en a dans ce plat ?", l: "fr", m: "Saya alergi kacang. Apakah ada di hidangan ini?" }], x: "Ada alergi kacang (*Nüsse*) dan pertanyaan soal hidangan ini." },
+    { id: "D2", sec: 1, t: "Jerman ke Prancis: jam", d: ["Pilih **German → French**, rekam kalimat ini."], say: [{ t: "Ich möchte am Freitag um halb neun einen Tisch für vier Personen.", l: "de", m: "Saya ingin meja untuk empat orang hari Jumat pukul 8.30." }], x: "Jumat, **8.30**, empat orang. Bukan 9.30." },
+    { id: "D3", sec: 1, t: "Inggris ke Jerman: kata “tidak”", d: ["Pilih **English → German**, rekam kalimat ini."], say: [{ t: "We don't want to leave before ten o'clock tomorrow.", l: "en", m: "Kami tidak mau berangkat sebelum jam sepuluh besok." }], x: "Kata **tidak** tetap ada, jam 10, besok." },
+    { id: "D4", sec: 1, t: "Jerman ke Inggris: harga", d: ["Pilih **German → English**, rekam kalimat ini."], say: [{ t: "Das Zimmer kostet hundertfünfundzwanzig Franken pro Nacht, ohne Frühstück.", l: "de", m: "Kamarnya 125 franc per malam, tanpa sarapan." }], x: "**125 franc**, per malam, **tanpa** sarapan." },
+  ] },
+  { id: "E", name: "Conversation", title: "Percakapan di restoran", lead: "Kamu tamu berbahasa Jerman di restoran Italia. Atur My language: German, Other person: Italian, mode Speak.", note: "Tombol Save hanya ada di giliran terbaru, jadi simpan E2 dan E5 sebelum lanjut. Isi percakapan sengaja tidak masuk database; hanya kalimat yang kamu Save yang tersimpan.", steps: [
+    { id: "E1", t: "Tamu menyapa", d: ["Ketuk **I speak**, putar kalimat ini."], say: [{ t: "Guten Abend, haben Sie noch einen Tisch frei?", l: "de", m: "Selamat malam, masih ada meja kosong?", who: "I speak" }], x: "Terjemahan Italia sesuai artinya." },
+    { id: "E2", t: "Pelayan menjawab, lalu Save", d: ["Ketuk **They speak**, putar kalimat ini.", "Ketuk **Save**."], say: [{ t: "Sì, ma solo fino alle nove. Va bene per voi?", l: "it", m: "Ya, tapi hanya sampai jam sembilan. Tidak apa-apa?", who: "They speak" }], x: "Terjemahan Jerman sesuai artinya dan frasanya tersimpan." },
+    { id: "E3", t: "Tamu minta saran", d: ["Ketuk **I speak**, putar kalimat ini."], say: [{ t: "Ja, das passt. Was empfehlen Sie heute?", l: "de", m: "Ya, cocok. Apa yang Anda sarankan hari ini?", who: "I speak" }], x: "Terjemahan Italia sesuai artinya." },
+    { id: "E4", t: "Pelayan menawarkan menu", d: ["Ketuk **They speak**, putar kalimat ini."], say: [{ t: "Oggi abbiamo il risotto ai funghi, costa diciotto euro.", l: "it", m: "Hari ini ada risotto jamur, harganya 18 euro.", who: "They speak" }], x: "Risotto jamur, **18 euro**." },
+    { id: "E5", t: "Tamu minta tanpa keju, lalu Save", d: ["Ketuk **I speak**, putar kalimat ini.", "Ketuk **Save**."], say: [{ t: "Gut, aber bitte ohne Käse, ich vertrage keine Milch.", l: "de", m: "Baik, tapi tanpa keju, saya tidak tahan susu.", who: "I speak" }], x: "**Tanpa** keju dan tidak tahan susu. Frasanya tersimpan." },
+    { id: "E6", t: "Kalimat bantuan", d: ["Buka **Help phrases**, ketuk **Slower?**"], x: "Kalimat bantuan langsung muncul, tanpa loading." },
+    { id: "E7", t: "Giliran sebelumnya", d: ["Lihat **Earlier turns**."], x: "Giliran lama urut dari yang terbaru. Label Me dan Them tidak tertukar." },
+    { id: "E8", t: "Percakapan tidak hilang", d: ["Pindah ke tab lain, lalu kembali."], x: "Percakapan masih ada." },
+    { id: "E9", t: "Coba mode Type", d: ["Ganti ke mode **Type**, ketuk **They speak**.", "Kirim kalimat ini."], say: [{ t: "Buon appetito!", l: "it", m: "Selamat makan!", who: "They speak", type: 1 }], x: "Diterjemahkan ke bahasa Jerman." },
+    { id: "E10", t: "Mulai percakapan baru", d: ["Ketuk **Restart conversation**."], x: "Daftar kosong, tetapi frasa yang disimpan tetap ada di Phrasebook." },
+  ] },
+  { id: "F", name: "Phrasebook", title: "Cek data di Phrasebook", lead: "Pastikan semua yang kamu Save benar-benar masuk.", steps: [
+    { id: "F0", t: "Simpan satu frasa siap pakai", d: ["Buka **Phrasebook → Situations**, pilih **English → Café**.", "Buka *Die Rechnung, bitte.*, lalu ketuk **Save**."], x: "Frasanya tersimpan." },
+    { id: "F0b", label: "F0+", t: "Hitung frasa baru", d: ["Buka **Phrasebook → Saved**."], x: "Ada lima frasa baru:", xs: ["Entschuldigung, wo ist der nächste Bahnhof?", "Je suis allergique aux noix…", "Sì, ma solo fino alle nove…", "Gut, aber bitte ohne Käse…", "Die Rechnung, bitte."] },
+    { id: "F1", t: "Pin satu frasa", d: ["Buka *Gut, aber bitte ohne Käse…*", "Ketuk **Pin**, lalu kembali."], x: "Frasa itu pindah ke paling atas dengan ikon pin." },
+    { id: "F2", t: "Hapus satu frasa", d: ["Buka *Die Rechnung, bitte.*", "Ketuk **Delete**, lalu ketuk sekali lagi."], x: "Frasa itu hilang, sisanya empat.", send: "Aku sudah sampai F2. Tolong cek data Phrasebook-ku di database: jumlah frasa, asalnya, dan status pin." },
+    { id: "F3", t: "Keluar dari akun", d: ["**Sign out**, lalu buka **Phrasebook**."], x: "Frasa akunmu tidak terlihat sebagai tamu." },
+    { id: "F4", t: "Masuk lagi", d: ["**Sign in** dengan akun yang sama."], x: "Empat frasa kembali dan yang di-pin tetap di atas." },
+    { id: "F5", t: "Instal ulang app", d: ["Hapus app, instal lagi, lalu sign in."], x: "Empat frasa kembali dari database." },
+    { id: "F6", t: "Baca tanpa internet", d: ["Aktifkan mode pesawat.", "Buka **Phrasebook**."], x: "Frasa tetap bisa dibaca." },
+  ] },
+  { id: "G", name: "Kondisi bermasalah", title: "Saat ada masalah", lead: "App harus memberi pesan yang jelas, bukan diam atau macet.", steps: [
+    { id: "G1", t: "Rekam tanpa bicara", d: ["Matikan mode pesawat dulu.", "Rekam 3 detik tanpa suara, lalu stop."], x: "Muncul pesan bahwa tidak ada suara yang terdeteksi." },
+    { id: "G2", t: "Kirim tanpa internet", d: ["Pastikan Pro masih aktif. Kalau sudah Free, beli lagi.", "Aktifkan mode pesawat.", "Kirim kalimat ini di mode **Type**."], say: [{ t: "Wo ist die Apotheke?", l: "de", m: "Di mana apoteknya?", type: 1 }], x: "Muncul pesan koneksi gagal dan tombol coba lagi." },
+    { id: "G3", t: "Coba lagi setelah online", d: ["Matikan mode pesawat.", "Ketuk tombol coba lagi."], x: "Kalimat yang sama berhasil diterjemahkan." },
+    { id: "G4", t: "Pindah tab saat merekam", d: ["Mulai merekam, lalu pindah tab."], x: "Rekaman berhenti dan tidak ada hasil yang muncul sendiri." },
+    { id: "G5", t: "Rekaman terlalu lama", d: ["Biarkan rekaman berjalan."], x: "Berhenti sendiri di detik ke-30." },
+  ] },
+  { id: "H", name: "Account", title: "Pengaturan akun", lead: "Cek nama, bahasa, dan restore.", warn: "Jangan coba Delete account dengan akun ini. Datanya hilang permanen.", steps: [
+    { id: "H1", t: "Ganti nama", d: ["Ganti nama tampilan.", "Tutup app, lalu buka lagi."], x: "Nama baru tetap ada." },
+    { id: "H2", t: "Bahasa Jerman", d: ["Ubah **App language** ke **Deutsch**.", "Buka semua tab."], x: "Semua tab berbahasa Jerman dan tidak ada teks terpotong." },
+    { id: "H3", t: "Kembali ke bahasa Inggris", d: ["Kembalikan ke **English**.", "Tutup app, lalu buka lagi."], x: "Persetujuan AI tidak ditanyakan lagi." },
+    { id: "H4", t: "Restore purchases", d: ["Saat Pro aktif, ketuk **Restore purchases**."], x: "Status tetap Pro, tanpa pesan error." },
+  ] },
+  { id: "I", name: "iPhone", title: "Ulangi di iPhone", lead: "Cukup bagian yang paling mungkin berbeda dari Android. Sekitar 15 menit.", steps: [
+    { id: "I1", t: "Tampilan", d: ["Pasang **build 7** dari TestFlight.", "Ulangi **A1–A7**."], x: "Hasilnya sama seperti di Android." },
+    { id: "I2", t: "Frasa dari Android", d: ["Sign in dengan akun yang sama.", "Buka **Phrasebook → Saved**."], x: "Empat frasa dari Android muncul." },
+    { id: "I3", t: "Pembayaran", d: ["Tunggu sampai status akun **Free**, karena Pro dari Android juga berlaku di iPhone.", "Ulangi **C1–C3**."], x: "Pop-up **Welcome to VELYX Pro!** muncul. Pembelian lewat TestFlight tidak memotong uang." },
+    { id: "I4", t: "Mic: Translate", d: ["Pilih **French → German**, mode **Speak**."], say: [{ t: "Je suis allergique aux noix. Est-ce qu'il y en a dans ce plat ?", l: "fr", m: "Saya alergi kacang. Apakah ada di hidangan ini?" }], x: "Ada alergi kacang dan pertanyaan soal hidangan ini." },
+    { id: "I5", t: "Mic: Conversation", d: ["Atur **German** dan **Italian**, mode **Speak**.", "Putar kedua giliran ini berurutan."], say: [{ t: "Guten Abend, haben Sie noch einen Tisch frei?", l: "de", m: "Selamat malam, masih ada meja kosong?", who: "I speak" }, { t: "Sì, ma solo fino alle nove. Va bene per voi?", l: "it", m: "Ya, tapi hanya sampai jam sembilan. Tidak apa-apa?", who: "They speak" }], x: "Kedua giliran diterjemahkan dengan benar." },
+  ] },
+];
+
+const KEY = "velyx-test-v9";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const fmt = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>");
+const allSteps = SECTIONS.flatMap((s) => s.steps);
+
+function load() {
+  try { return { view: "P", r: {}, ...JSON.parse(localStorage.getItem(KEY)) }; }
+  catch { return { view: "P", r: {} }; }
+}
+let state = load();
+let openId = null;
+
+function save(next) {
+  state = { ...state, ...next };
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { toast("Progres tidak bisa disimpan di browser ini"); }
+}
+const result = (id) => state.r[id] || {};
+const setResult = (id, patch) => save({ r: { ...state.r, [id]: { ...result(id), ...patch } } });
+const firstUndone = (s) => s.steps.find((x) => !result(x.id).s)?.id ?? null;
+
+let toastTimer;
+function toast(text) {
+  $("toast").textContent = text;
+  $("toast").classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("toast").classList.remove("on"), 1600);
+}
+
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const box = document.createElement("textarea");
+    box.value = text;
+    document.body.append(box);
+    box.select();
+    const copied = document.execCommand("copy");
+    box.remove();
+    if (!copied) return toast("Gagal menyalin. Pilih teksnya lalu salin manual.");
+  }
+  toast("Tersalin");
+}
+
+const translateUrl = (p) => `https://translate.google.com/?sl=${p.l}&tl=id&text=${encodeURIComponent(p.t)}&op=translate`;
+const copyBtn = (text, label = "Salin", cls = "") => `<button class="btn ${cls}" data-copy="${esc(text)}">${label}</button>`;
+const sayActions = (p) => `<div class="actions">${copyBtn(p.t, "Salin kalimat", "main")}${p.type ? "" : `<a class="btn" href="${esc(translateUrl(p))}" target="velyx-translate">Buka di Google Translate</a>`}</div>`;
+const sayCard = (p) => `<div class="say ${p.who === "They speak" ? "them" : ""}">
+  <p class="meta">${p.who ? `Tombol ${p.who} · ` : ""}Bahasa ${LANG[p.l]} · ${p.type ? "ketik di HP" : "putar di laptop"}</p>
+  <blockquote lang="${p.l}">${esc(p.t)}</blockquote>
+  <p class="mean">${esc(p.m)}</p>${sayActions(p)}</div>`;
+
+function stepBody(s) {
+  const r = result(s.id);
+  return `<div class="body">
+    <ol>${s.d.map((x) => `<li>${fmt(x)}</li>`).join("")}</ol>
+    ${(s.say || []).map(sayCard).join("")}
+    ${s.x ? `<div class="expect"><b>Hasil yang benar</b>${fmt(s.x)}${s.xs ? `<ul>${s.xs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div>` : ""}
+    ${s.send ? `<div class="note"><b>Berhenti di sini dan kabari Claude.</b><p>${esc(s.send)}</p><div class="actions">${copyBtn(s.send, "Salin pesan")}</div></div>` : ""}
+    ${s.sec ? `<label>Berapa detik sampai hasil muncul?<input class="short" inputmode="decimal" data-field="sec" data-id="${s.id}" value="${esc(r.sec || "")}"></label>` : ""}
+    ${r.s === "bad" ? `<label>Apa yang salah?<textarea rows="3" data-field="note" data-id="${s.id}">${esc(r.note || "")}</textarea></label>` : ""}
+    <div class="actions">
+      <button class="btn main" data-ok="${s.id}">${r.s === "bad" ? "Ternyata berhasil" : s.x ? "Berhasil, lanjut" : "Sudah, lanjut"}</button>
+      ${r.s === "bad" ? `<button class="btn" data-next="${s.id}">Simpan, lanjut</button>` : `<button class="btn bad" data-bad="${s.id}">Ada masalah</button>`}
+    </div></div>`;
+}
+
+function sectionView(sec) {
+  const next = SECTIONS[SECTIONS.indexOf(sec) + 1];
+  const finished = !firstUndone(sec);
+  return `<h1>${sec.title}</h1><p class="lead">${fmt(sec.lead)}</p>
+    ${sec.warn ? `<p class="note warn"><b>${fmt(sec.warn)}</b></p>` : ""}
+    ${sec.note ? `<p class="note">${fmt(sec.note)}</p>` : ""}
+    ${sec.list ? `<div class="note">${fmt(sec.list[0])}<ul>${sec.list.slice(1).map((x) => `<li>${fmt(x)}</li>`).join("")}</ul></div>` : ""}
+    <ol class="steps">${sec.steps.map((s) => {
+      const open = s.id === openId, st = result(s.id).s || "";
+      const mark = st === "ok" ? "✓" : st === "bad" ? "!" : s.label || s.id;
+      const said = st === "ok" ? ", berhasil" : st === "bad" ? ", ada masalah" : "";
+      return `<li class="${st} ${open ? "open" : ""}"><button class="row" data-open="${s.id}" aria-expanded="${open}"><span class="mark" aria-label="${s.label || s.id}${said}">${mark}</span><strong>${fmt(s.t)}</strong></button>${open ? stepBody(s) : ""}</li>`;
+    }).join("")}</ol>
+    ${finished ? `<div class="done"><button class="btn main" data-view="${next ? next.id : "R"}">${next ? `Lanjut ke ${next.name}` : "Lihat laporan"}</button></div>` : ""}`;
+}
+
+const line = (id, p) => `<div class="line"><div><p class="q" lang="${p.l}">${esc(p.t)}</p><small>${id} · ${LANG[p.l]} · ${esc(p.m)}</small></div>
+  <div class="actions">${copyBtn(p.t, "Salin", "main")}${p.type ? "" : `<a class="btn" href="${esc(translateUrl(p))}" target="velyx-translate">Putar</a>`}</div></div>`;
+
+function scriptView() {
+  const of = (id) => SECTIONS.find((s) => s.id === id).steps.flatMap((s) => (s.say || []).map((p) => [s.id, p]));
+  const dialog = of("E").filter(([, p]) => !p.type);
+  const dialogText = dialog.map(([, p]) => `${p.who === "I speak" ? "Tamu" : "Pelayan"}: ${p.t}`).join("\n");
+  return `<h1>Kalimat siap salin</h1><p class="lead">Semua kalimat tes di satu tempat. Putar membuka Google Translate dengan kalimat yang sudah terisi.</p>
+    <h2>Narasi pengguna gratis</h2><div class="lines">${of("B").map(([id, p]) => line(id, p)).join("")}</div>
+    <h2>Narasi Translate</h2><div class="lines">${of("D").map(([id, p]) => line(id, p)).join("")}</div>
+    <h2>Dialog di restoran</h2><p class="lead">Kiri kamu sebagai tamu, kanan pelayan. Salin satu per satu karena tiap giliran direkam terpisah.</p>
+    <div class="chat">${dialog.map(([, p]) => sayCard(p)).join("")}</div>
+    <div class="actions">${copyBtn(dialogText, "Salin seluruh dialog")}</div>
+    <h2>Kalimat tambahan</h2><div class="lines">${[...of("E").filter(([, p]) => p.type), ...of("G")].map(([id, p]) => line(id, p)).join("")}</div>`;
+}
+
+function reportText() {
+  const count = (s) => allSteps.filter((x) => result(x.id).s === s).length;
+  const bad = SECTIONS.flatMap((sec) => sec.steps.filter((s) => result(s.id).s === "bad")
+    .map((s) => `${s.label || s.id} (${sec.id === "I" ? "iPhone" : "Android"}) ${s.t}: ${result(s.id).note || "belum ada catatan"}`));
+  const times = allSteps.filter((s) => s.sec && result(s.id).sec).map((s) => `${s.id}: ${result(s.id).sec} detik`);
+  return [`Hasil tes VELYX (Android v10, iOS build 7)`, `Berhasil: ${count("ok")} dari ${allSteps.length}`, `Bermasalah: ${count("bad")}`, `Belum dites: ${allSteps.length - count("ok") - count("bad")}`,
+    ...(bad.length ? ["", "Masalah:", ...bad.map((b) => `- ${b}`)] : []),
+    ...(times.length ? ["", "Waktu terjemahan:", ...times.map((t) => `- ${t}`)] : [])].join("\n");
+}
+const reportView = () => `<h1>Laporan</h1><p class="lead">Salin lalu kirim ke Claude. Sertakan screenshot untuk tiap masalah. Kalau terjemahannya salah, sertakan juga teks “You said”.</p>
+  <pre>${esc(reportText())}</pre><div class="actions">${copyBtn(reportText(), "Salin laporan", "main")}</div>`;
+
+function render() {
+  const done = allSteps.filter((s) => result(s.id).s).length;
+  $("total").textContent = `${done} dari ${allSteps.length} langkah selesai`;
+  $("bar").style.width = `${(done / allSteps.length) * 100}%`;
+  const item = (id, name, count, cls = "") => `<button class="${cls}" data-view="${id}" ${state.view === id ? 'aria-current="page"' : ""}>${name}<span class="count">${count}</span></button>`;
+  $("nav").innerHTML = SECTIONS.map((s) => {
+    const n = s.steps.filter((x) => result(x.id).s).length;
+    return item(s.id, s.name, n === s.steps.length ? "✓" : `${n}/${s.steps.length}`);
+  }).join("") + item("S", "Kalimat siap salin", "", "split") + item("R", "Laporan", "");
+  const sec = SECTIONS.find((s) => s.id === state.view);
+  $("main").innerHTML = sec ? sectionView(sec) : state.view === "S" ? scriptView() : reportView();
+}
+
+function go(view) {
+  save({ view });
+  const sec = SECTIONS.find((s) => s.id === view);
+  openId = sec ? firstUndone(sec) : null;
+  render();
+  window.scrollTo(0, 0);
+  document.querySelector("#nav [aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
+}
+
+function showStep(id) {
+  openId = id;
+  render();
+  const target = document.querySelector(id ? `[data-open="${id}"]` : ".done button");
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+
+// Langkah berikutnya yang belum dites di bagian yang sama; kalau tidak ada, yang terlewat sebelumnya.
+function advance(id) {
+  const sec = SECTIONS.find((s) => s.steps.some((x) => x.id === id));
+  const after = sec.steps.slice(sec.steps.findIndex((x) => x.id === id) + 1).find((x) => !result(x.id).s);
+  showStep(after?.id ?? firstUndone(sec));
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const d = b.dataset;
+  if (d.copy !== undefined) copy(d.copy);
+  else if (d.view) go(d.view);
+  else if (d.open) showStep(d.open === openId ? null : d.open);
+  else if (d.ok) { setResult(d.ok, { s: "ok" }); advance(d.ok); }
+  else if (d.next) advance(d.next);
+  else if (d.bad) { setResult(d.bad, { s: "bad" }); render(); document.querySelector("textarea")?.focus(); }
+  else if (b.id === "reset" && confirm("Hapus semua tanda dan catatan, lalu mulai dari awal?")) { save({ r: {} }); go("P"); }
+});
+document.addEventListener("input", (e) => {
+  const { field, id } = e.target.dataset;
+  if (field) setResult(id, { [field]: e.target.value });
+});
+
+go(SECTIONS.some((s) => s.id === state.view) || ["S", "R"].includes(state.view) ? state.view : "P");
+</script>
+</body>
+</html>

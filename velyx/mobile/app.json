@@ -6,20 +6,20 @@
     "scheme": "velyx",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/velyx-speech-app-icon-v2.png",
     "ios": {
       "bundleIdentifier": "com.velyx.translator",
-      "icon": "./assets/icon.png",
+      "icon": "./assets/velyx-speech-app-icon-v2.png",
       "config": {
         "usesNonExemptEncryption": false
       }
     },
     "android": {
       "package": "com.velyx.translator",
+      "icon": "./assets/velyx-speech-app-icon-v2.png",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "monochromeImage": "./assets/adaptive-icon-monochrome.png",
-        "backgroundColor": "#081724"
+        "foregroundImage": "./assets/velyx-speech-android-foreground-v2.png",
+        "backgroundColor": "#FFFFFF"
       },
       "permissions": [
         "android.permission.RECORD_AUDIO",

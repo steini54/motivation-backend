@@ -10,7 +10,14 @@ export const colors = {
   tint: "#e0ece1",
   error: "#8a3029",
   errorTint: "#f5e3dc",
+  // VELYX Pro surfaces
+  night: "#0c2522",
+  nightRule: "#2c4c47",
+  nightMuted: "#b9cfc8",
+  gold: "#e2bf7c",
 };
+
+export const serif = Platform.select({ ios: "Georgia", android: "serif", web: "Georgia", default: "serif" });
 
 export const styles = StyleSheet.create({
   frame: { flex: 1, backgroundColor: colors.paper },
@@ -24,7 +31,7 @@ export const styles = StyleSheet.create({
     marginTop: 18,
     marginBottom: 16,
     color: colors.ink,
-    fontFamily: Platform.select({ ios: "Georgia", android: "serif", web: "Georgia", default: "serif" }),
+    fontFamily: serif,
     fontSize: 38,
     lineHeight: 46,
     letterSpacing: -1.9,
@@ -80,7 +87,7 @@ export const styles = StyleSheet.create({
   consentAction: { minHeight: 44, alignSelf: "flex-start", justifyContent: "center", marginTop: 8 },
   input: { minHeight: 96, paddingHorizontal: 0, paddingTop: 9, paddingBottom: 10, color: colors.ink, fontSize: 18, lineHeight: 25, textAlignVertical: "top" },
   composerActions: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
-  primary: { borderRadius: 12, minHeight: 44, justifyContent: "center", paddingHorizontal: 17, backgroundColor: colors.teal },
+  primary: { borderRadius: 12, minHeight: 48, alignItems: "center", justifyContent: "center", paddingHorizontal: 17, backgroundColor: colors.teal },
   primaryLabel: { color: colors.surface, fontWeight: "700", fontSize: 15 },
   disabled: { opacity: 0.55 },
   pressed: { opacity: 0.78 },

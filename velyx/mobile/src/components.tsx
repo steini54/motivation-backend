@@ -1,5 +1,6 @@
 import { useState, type ComponentProps } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Clipboard from "expo-clipboard";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -137,6 +138,11 @@ export function SmallAction({ icon, label, onPress, disabled = false, active = f
   );
 }
 
+/** Returns to the previous view. Sized to its label and kept clear of the masthead line. */
+export function BackButton({ label, onPress, disabled = false }: { label: string; onPress: () => void; disabled?: boolean }) {
+  return <View style={shared.back}><SmallAction icon="arrow-back" label={label} disabled={disabled} onPress={onPress} /></View>;
+}
+
 /** Copy, save, and show actions for a translation. Feedback stays next to the buttons. */
 export function PhraseActions({ locale, phrase, saved, onSave, onShow }: {
   locale: Locale;
@@ -215,7 +221,8 @@ export function BigTextModal({ locale, phrase, onClose }: { locale: Locale; phra
   const u = uiCopy(locale);
   const names = languageNames[locale];
   return (
-    <Modal visible={Boolean(phrase)} animationType="fade" onRequestClose={onClose} supportedOrientations={["portrait", "landscape"]}>
+    <Modal visible={Boolean(phrase)} statusBarTranslucent navigationBarTranslucent animationType="fade" onRequestClose={onClose} supportedOrientations={["portrait", "landscape"]}>
+      {phrase && <StatusBar style="light" />}
       <SafeAreaView style={shared.bigFrame}>
         {phrase && (
           <ScrollView contentContainerStyle={shared.bigContent}>
@@ -245,6 +252,7 @@ export function Busy({ label }: { label: string }) {
 }
 
 export const shared = StyleSheet.create({
+  back: { flexDirection: "row", marginTop: 16 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 },
   action: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, borderRadius: 22, borderWidth: 1, borderColor: colors.rule, backgroundColor: colors.surface },
   activeAction: { borderColor: colors.teal, backgroundColor: colors.tint },
@@ -254,7 +262,7 @@ export const shared = StyleSheet.create({
   guideStrong: { borderLeftWidth: 4, borderLeftColor: colors.teal },
   guideLarge: { marginTop: 5, color: colors.ink, fontSize: 24, lineHeight: 33, fontWeight: "800", letterSpacing: 0.3 },
   bigFrame: { flex: 1, backgroundColor: colors.ink },
-  bigContent: { flexGrow: 1, padding: 24, gap: 10, justifyContent: "center" },
+  bigContent: { flexGrow: 1, padding: 24, paddingTop: 68, gap: 10, justifyContent: "center" },
   bigClose: { position: "absolute", top: 8, right: 8, minHeight: 48, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12 },
   bigCloseLabel: { color: colors.surface, fontSize: 15, fontWeight: "700" },
   bigLanguage: { marginTop: 18, color: "#9fd3c7", fontSize: 14, fontWeight: "700", letterSpacing: 1, textTransform: "uppercase" },

@@ -103,14 +103,14 @@ function Shell({ account, tab, setTab, returnToBilling }: {
       <AccessPanel locale={locale} screen={billing.panel} signedIn={Boolean(accessToken)} summary={billing.summary}
         nativeReady={billing.nativeReady} nativePrice={billing.nativePlan?.price} privacyUrl={privacyPolicyUrl}
         nativeSubscribed={billing.nativeSubscribed} purchasePending={billing.purchasePending} showActivation={billing.showActivation}
-        onDismissActivation={billing.dismissActivation} exhausted={billing.exhausted} busy={billing.busy} problem={billing.problem}
+        exhausted={billing.exhausted} busy={billing.busy} loading={billing.loading} problem={billing.problem}
         onClose={closePanel}
         onSignIn={() => {
           returnToBilling.current = billing.panel === "billing";
           closePanel();
           account.openForm("signin");
         }}
-        onRefresh={() => void billing.refresh()}
+        onRefresh={() => void billing.refreshNow()}
         onBilling={(kind) => void billing.act(kind)} />
       <KeyboardAvoidingView style={styles.frame} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={screen("translate")}>
